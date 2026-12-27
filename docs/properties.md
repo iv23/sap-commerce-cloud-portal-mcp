@@ -1,6 +1,6 @@
 # Protected service properties
 
-Use `getServices` to find the service code in `d1`, `s1` or `p1`. The native keyring profile supports `getProperty` for any of those services. For example, pass the following arguments to read all allowed settings for one service.
+Use `getEnvironments` and `getServices` to find the environment and service codes. SAP technical-user permissions control access to each environment. The native keyring profile supports `getProperty` for any of those services. For example, pass the following arguments to read all allowed settings for one service.
 
 ```json
 {"environmentCode":"d1","serviceCode":"hcs_common"}

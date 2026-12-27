@@ -1,7 +1,6 @@
 import policy from './property-policy.json' with { type: 'json' };
-import { PortalError, validCode } from './config.js';
+import { PortalError, validCode, codePattern } from './config.js';
 
-const environments = ['d1', 's1', 'p1'];
 const block = 'customer-properties';
 const compact = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const sensitive = /password|passwd|passphrase|pwd|secret|credential|accesskey|apikey|privatekey|publickey|signingkey|encryptionkey|signaturekey|clientid|clientkey|clientpw|clientus|username|userid|principal|accountname|appid|merchantid|serialnumber|entityid|containerid|containername|auth|token|certificate|keystore|truststore|salt|encrypt|sessionid|cookie|connectionstring|jdbc|bearer|security|signature|email|mailbox|hostname|redirect|endpoint|rootdn|groupmap|usergroup|sendername|senderport|receiverport|contentsecuritypolicy|allowedurl|metadata|filename|csrf|xss|mandt/;
@@ -31,7 +30,7 @@ const rules = compileRules(policy);
 export const propertySchema = {
   type: 'object', additionalProperties: false, required: ['environmentCode', 'serviceCode'],
   properties: {
-    environmentCode: { type: 'string', enum: environments },
+    environmentCode: { type: 'string', pattern: codePattern },
     serviceCode: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,255}$' },
     propertyCode: { type: 'string', enum: [block], description: 'Only the customer-properties block is available.' },
     ...(rules.size ? { key: { type: 'string', enum: [...rules.keys()], description: 'Omit to show all permitted settings.' } } : {}),

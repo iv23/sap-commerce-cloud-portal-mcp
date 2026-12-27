@@ -81,7 +81,7 @@ test('fail closed on config mistakes, missing approval controls and wildcard sco
 test('all 63 operations are classified. No raw mutation, arbitrary request or approval tool', t => {
   const { list } = fixture(t);
   const tools = list();
-  assert.equal(tools.length, 64);
+  assert.equal(tools.length, 65);
   assert.equal(writes.length, 28);
   for (const [name, op] of Object.entries(operations)) {
     const read = op.method === 'GET';
@@ -351,7 +351,7 @@ test('all operational tools route to GET and mask nested log links and property 
         properties: [{ key: 'example', value: 'hidden-value' }], certificate_key: 'hidden-key' });
     },
   });
-  for (const name of publicReads) {
+  for (const name of publicReads.filter(n => n !== 'wait_for_build')) {
     const path = operations[name].path;
     const args = Object.fromEntries([...path.matchAll(/\{(\w+)\}/g)]
       .filter(([, key]) => key !== 'subscriptionCode').map(([, key]) => [key, 'example']));
@@ -363,4 +363,31 @@ test('all operational tools route to GET and mask nested log links and property 
   }
   assert.equal(requests.length, 27);
   tools.close();
+});
+
+test('build polling reports success and does not dispatch changes', async t => {
+  let count = 0;
+  const { call, requests } = fixture(t, {}, () => Response.json({
+    buildCode: 'build-1', buildStatus: ++count === 1 ? 'SUCCESS' : 'FAIL', percentage: 100,
+  }));
+  const result = await call('wait_for_build', { buildCode: 'build-1', timeoutSeconds: 5, intervalSeconds: 5 });
+  assert.equal(result.state, 'terminal');
+  assert.equal(result.progress.buildStatus, 'SUCCESS');
+  assert.equal(result.checks, 1);
+  assert.equal(requests[1].method, 'GET');
+  assert.match(requests[1].url, /builds\/build-1\/progress$/);
+  await assert.rejects(call('wait_for_build', { buildCode: 'build-1', intervalSeconds: 1 }), /Invalid input/);
+});
+
+test('build polling cancellation aborts an outstanding OAuth request', async t => {
+  const { settings } = fixture(t);
+  const tools = createTools(configure(settings), {
+    audit: () => {},
+    fetchFn: async () => new Promise(() => {}),
+  });
+  t.after(() => tools.close());
+  const controller = new AbortController();
+  const pending = tools.call('wait_for_build', { buildCode: 'build-1' }, controller.signal);
+  controller.abort();
+  await assert.rejects(pending, /cancelled/);
 });

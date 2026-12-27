@@ -71,8 +71,8 @@ A successful `HTTP 200` response confirms the technical user has access. If you 
 Install **Node.js 22.14 or newer**, npm, Git and Codex. Open a terminal in the desktop session that runs Codex. On Linux, check the requirements below first.
 
 ```sh
-git clone https://gitlab.com/forgetfulproject-mcp/ForgetfulProject-SAPComerceCloudPortalMCP.git
-cd ForgetfulProject-SAPComerceCloudPortalMCP
+git clone https://github.com/iv23/sap-commerce-cloud-portal-mcp.git
+cd sap-commerce-cloud-portal-mcp
 npm ci --ignore-scripts
 npm run setup
 ```
@@ -190,6 +190,22 @@ npm run check:sap -- --profile ci
 ```
 
 This profile passes through the two variable names and exposes 27 operational reads. Protected property reads require a native keyring. Environment credentials may be accessible to other processes under the same account. Keep them out of command lines, source control and chat. The desktop profile ignores inherited SAP credentials and write settings.
+
+## Import the Docker MCP catalog
+
+The public catalog is available from GitHub Container Registry. In Docker Desktop, choose **MCP Toolkit → Catalog → Import catalog** and enter the following reference.
+
+```text
+ghcr.io/iv23/sap-commerce-cloud-catalog:latest
+```
+
+With the Docker MCP CLI, pull the catalog using:
+
+```sh
+docker mcp catalog pull ghcr.io/iv23/sap-commerce-cloud-catalog:latest
+```
+
+The catalog pins the server image by digest. Configure the subscription code, OAuth token endpoint and resource in the toolkit, and provide the technical user's client ID and client secret through its secret store. The catalog import and image publication have been verified. A live SAP call through Docker MCP remains unverified on the development host because its container runtime rejects the gateway's `no-new-privileges` option.
 
 ## Safety and administration
 

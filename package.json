@@ -25,7 +25,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://gitlab.com/forgetfulproject-mcp/ForgetfulProject-SAPComerceCloudPortalMCP.git"
+    "url": "git+https://github.com/iv23/sap-commerce-cloud-portal-mcp.git"
   },
   "description": "Read-only SAP Commerce Cloud Portal MCP with native desktop credential storage and optional signed changes"
 }
