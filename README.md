@@ -194,6 +194,7 @@ The catalog pins the server image by digest. Configure the subscription code, OA
 
 - Read [SECURITY.md](SECURITY.md) before using real credentials. Prefer an isolated server account when the agent has shell access.
 - [Protected service properties](docs/properties.md) use an exact key allowlist and value validation. SAP configuration blocks and initial passwords are never returned.
+- [Publishing a release](docs/publishing.md) covers the Docker catalog and Official MCP Registry.
 - [Operator-managed deployment](docs/operator.md) covers the separate general-purpose launcher, additional read controls and single-use human signatures for optional changes. The setup wizard never enables this mode.
 - [SAP's Management API](https://help.sap.com/docs/SAP_COMMERCE_CLOUD_PUBLIC_CLOUD/452dcbb0e00f47e88a69cdaeb87a925d/66abfe678b55457fab235ce8039dda71.html?locale=en-US) is the source for the bundled v2.0.12 request catalog. The separate storefront SCIM extension is outside this project.
 
