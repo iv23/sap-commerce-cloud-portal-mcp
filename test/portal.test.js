@@ -432,3 +432,37 @@ test('build polling refuses progress for a different build or subscription', asy
   response = { subscriptionCode: 'other', buildCode: 'build-1', buildStatus: 'SUCCESS' };
   await assert.rejects(call('wait_for_build', { buildCode: 'build-1' }), /unexpected build or subscription/);
 });
+
+test('build polling reports failed and deleted builds as terminal without deploying', async t => {
+  let status = 'FAIL';
+  const { call, requests } = fixture(t, {}, () => Response.json({
+    subscriptionCode: 'shop-123', buildCode: 'build-1', buildStatus: status, percentage: 40,
+  }));
+  for (status of ['FAIL', 'DELETED']) {
+    const result = await call('wait_for_build', { buildCode: 'build-1' });
+    assert.equal(result.state, 'terminal');
+    assert.equal(result.progress.buildStatus, status);
+  }
+  assert.equal(requests.filter(r => r.url.includes('/deployments')).length, 0);
+});
+
+test('build polling times out while an OAuth request is stalled', async t => {
+  const { settings } = fixture(t);
+  const tools = createTools(configure(settings), {
+    audit: () => {},
+    fetchFn: async () => new Promise(() => {}),
+  });
+  t.after(() => tools.close());
+  // Keep the event loop alive while AbortSignal.timeout's unref'ed timer fires.
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    const result = await tools.call('wait_for_build', {
+      buildCode: 'build-1', timeoutSeconds: 5, intervalSeconds: 5,
+    });
+    assert.equal(result.state, 'timed_out');
+    assert.equal(result.checks, 0);
+    assert.equal(result.progress, null);
+  } finally {
+    clearInterval(keepAlive);
+  }
+});
