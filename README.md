@@ -24,7 +24,7 @@ https://portal.commerce.ondemand.com/subscription/<SAP_SUBSCRIPTION_CODE>/applic
 4. Under **Environment Access**, select only the environments this MCP should be able to read.
 5. Click **Create**.
 
-> **Copy the credentials immediately.** SAP displays the generated `client_secret` only once, and secrets are valid for **6 months**. Store them in your OS keyring (desktop mode) or secret manager (Docker mode). Never commit them to Git or paste them into chat.
+> **Copy the credentials immediately.** SAP displays the credential set when the technical user is created. Record the expiration date shown in the portal. Store them in your OS keyring (desktop mode) or secret manager (Docker mode). Never commit them to Git or paste them into chat.
 
 ### 3. Map the portal values to environment variables
 
@@ -34,34 +34,17 @@ https://portal.commerce.ondemand.com/subscription/<SAP_SUBSCRIPTION_CODE>/applic
 | Token endpoint (`token_endpoint`) | `SAP_TOKEN_URL` | Exact HTTPS URL without query string or fragment |
 | Resource (`resource`) | `SAP_RESOURCE` | Exact OAuth resource value issued by SAP |
 | Client ID (`client_id`) | `SAP_CLIENT_ID` | Technical user client ID |
-| Client secret (`client_secret`) | `SAP_CLIENT_SECRET` | Shown once at creation; rotate before 6-month expiry |
+| Client secret (`client_secret`) | `SAP_CLIENT_SECRET` | Shown at creation; rotate before the displayed expiry |
 
-### 4. Optional: verify the credentials with `curl`
+### 4. Verify the credentials
 
-Exchange the credentials for a temporary Bearer token (never save the output to a file in the repository):
+Complete the desktop setup below and run `npm run check:sap`. The check uses your OS keyring, requests a token and calls `getEnvironments`. It prints the HTTP status and environment count without displaying the token. A `403` response may indicate insufficient permissions.
 
-```sh
-curl -sS "$SAP_TOKEN_URL" -X POST \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -H "Accept: application/json" \
-  --data-urlencode "client_id=$SAP_CLIENT_ID" \
-  --data-urlencode "client_secret=$SAP_CLIENT_SECRET" \
-  --data-urlencode "grant_type=client_credentials" \
-  --data-urlencode "resource=$SAP_RESOURCE"
-```
-
-You should receive JSON with `access_token`, `token_type: "Bearer"`, and `expires_in`. You can test a single read-only call using the `x-approuter-authorization` header:
-
-```sh
-curl -sS "https://portalapi.commerce.ondemand.com/v2/subscriptions/$SAP_SUBSCRIPTION_CODE/environments" \
-  -H "x-approuter-authorization: Bearer <ACCESS_TOKEN>"
-```
-
-A successful `HTTP 200` response confirms the technical user has access. If you get `403`, check the technical user's role and environment assignments in the Cloud Portal.
+For headless mode, inject the credentials through your secret manager before running the check. Avoid placing credentials or bearer tokens in shell commands, screenshots, logs or chat.
 
 ### 5. Rotation and cleanup
 
-- Rotate the technical user secret in **User Management → Technical Users** before the 6-month expiry.
+- Rotate the technical user secret in **User Management → Technical Users** before the expiry shown in the portal.
 - In desktop mode, run `npm run keyring` (or `npm run keyring -- --profile <name>`) to update the stored pair.
 - In Docker mode, update the secret in your secret manager or launch environment and restart the MCP client.
 - If a credential is ever exposed, delete or rotate it immediately in the Cloud Portal.
@@ -140,7 +123,7 @@ Works with any stdio MCP client (Codex, Claude Desktop, VS Code, Cursor, Windsur
 }
 ```
 
-A template for submitting to the official `docker/mcp-registry` is included at [docker-mcp/server.yaml](docker-mcp/server.yaml). Publishing there requires making the GitHub repository public and filling in `source.commit` with the target commit SHA.
+The [Docker MCP catalog definition](docker-mcp/catalog-server.yaml) describes the independently published catalog. Docker archived its former submission repository. See the catalog import steps below.
 
 ## Platform requirements
 
