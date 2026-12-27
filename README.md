@@ -224,4 +224,13 @@ The catalog pins the server image by digest. Configure the subscription code, OA
 | Token request rejected | Confirm the SAP issuer, OAuth resource and client credentials. Run `npm run keyring` to correct a stored pair. |
 | SAP returns HTTP 403 | Check technical-user permissions for that subscription and operation. |
 
+To check a locally built image over MCP stdio without SAP credentials, run:
+
+```sh
+docker build -t sap-commerce-cloud-portal-mcp:local .
+npm run check:docker
+```
+
+The check verifies the read-only tool list, filtered property schema, rejected mutation tools and safe missing-credentials response. Docker MCP Gateway adds its own container security options. Some Snap Docker installations can fail to start containers with `no-new-privileges` under AppArmor. See [upstream discussion of this runtime issue](https://github.com/NousResearch/hermes-agent/issues/9730). If this occurs, check the host runtime and Docker packaging before attempting a live gateway call.
+
 Run `npm test` for offline tests with synthetic credentials. Run `npm run check:sap` on each target machine to verify the actual native store and SAP access. Linux desktop access was tested against a live account. macOS and Windows adapters were tested with simulated stores on Linux. Native validation on those systems remains outstanding.

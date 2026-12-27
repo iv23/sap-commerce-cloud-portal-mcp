@@ -19,7 +19,8 @@
     "keyring": "node scripts/keyring-setup.js",
     "check:sap": "node scripts/check-read-only.js",
     "check:properties": "node scripts/check-properties.js",
-    "setup": "node scripts/setup.js"
+    "setup": "node scripts/setup.js",
+    "check:docker": "node scripts/check-docker.js"
   },
   "private": true,
   "license": "MIT",
