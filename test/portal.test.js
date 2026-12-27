@@ -56,6 +56,7 @@ test('MCP stdio initializes read-only and blocks direct, proposed and execute ca
   const client = new Client({ name: 'test', version: '1' });
   const transport = new StdioClientTransport({ command: process.execPath, args: ['src/main.js'], env });
   await client.connect(transport);
+  assert.equal(client.getServerVersion().version, '1.0.1');
   t.after(() => client.close());
   const { tools } = await client.listTools();
   assert.equal(tools.length, 31);
