@@ -18,4 +18,4 @@ The [property policy](../src/property-policy.json) contains exact, case-sensitiv
 
 Operator-controlled `denyNameFragments` entries are literal substrings. Matching ignores case and separators, so `api-key` also matches `API_KEY` and `apiKey`. Denials and built-in sensitive-name rules take precedence over the allowlist. Never add credentials or values to this file. Restart the MCP connection after a policy change.
 
-Run `npm run check:properties` to check each listed service on all three environments without printing configuration values. A successful empty result means no approved settings were returned. HTTP 404 means SAP did not return a property block for that combination. HTTP 403 indicates a permission or policy refusal. No fallback routes or writes are attempted.
+Run `npm run check:properties` to check each listed service in every environment returned by SAP without printing configuration values. A successful empty result means no approved settings were returned. HTTP 404 means SAP did not return a property block for that combination. HTTP 403 indicates a permission or policy refusal. No fallback routes or writes are attempted.
