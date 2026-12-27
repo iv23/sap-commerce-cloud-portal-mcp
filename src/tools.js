@@ -133,6 +133,10 @@ export function createTools(config, { fetchFn, audit = event => console.error(JS
               interrupted,
             ]);
             checks++;
+            if (progress.data?.buildCode !== args.buildCode ||
+                progress.data?.subscriptionCode !== config.subscription) {
+              throw new PortalError('SAP returned build progress for an unexpected build or subscription.');
+            }
             const status = progress.data?.buildStatus;
             if (['SUCCESS', 'FAIL', 'DELETED'].includes(status)) {
               return { state: 'terminal', checks, progress: progress.data };

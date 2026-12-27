@@ -369,7 +369,7 @@ test('all operational tools route to GET and mask nested log links and property 
 test('build polling reports success and does not dispatch changes', async t => {
   let count = 0;
   const { call, requests } = fixture(t, {}, () => Response.json({
-    buildCode: 'build-1', buildStatus: ++count === 1 ? 'SUCCESS' : 'FAIL', percentage: 100,
+    subscriptionCode: 'shop-123', buildCode: 'build-1', buildStatus: ++count === 1 ? 'SUCCESS' : 'FAIL', percentage: 100,
   }));
   const result = await call('wait_for_build', { buildCode: 'build-1', timeoutSeconds: 5, intervalSeconds: 5 });
   assert.equal(result.state, 'terminal');
@@ -401,7 +401,7 @@ test('build and deployment require independent approvals across the full workflo
       return Response.json({ code: 'release-1', status: 'SCHEDULED' }, { status: 201 });
     }
     if (url.endsWith('/builds/release-1/progress') && options.method === 'GET') {
-      return Response.json({ buildCode: 'release-1', buildStatus: 'SUCCESS', percentage: 100 });
+      return Response.json({ subscriptionCode: 'shop-123', buildCode: 'release-1', buildStatus: 'SUCCESS', percentage: 100 });
     }
     if (url.endsWith('/deployments') && options.method === 'POST') {
       return Response.json({ code: 'deployment-1', status: 'SCHEDULED' }, { status: 201 });
@@ -423,4 +423,12 @@ test('build and deployment require independent approvals across the full workflo
   assert.equal((await call('execute_change', approval(deploy))).data.code, 'deployment-1');
   await assert.rejects(call('execute_change', buildSignature), /used/);
   assert.deepEqual(requests.map(r => r.method), ['POST', 'POST', 'GET', 'POST']);
+});
+
+test('build polling refuses progress for a different build or subscription', async t => {
+  let response = { subscriptionCode: 'shop-123', buildCode: 'other', buildStatus: 'SUCCESS' };
+  const { call } = fixture(t, {}, () => Response.json(response));
+  await assert.rejects(call('wait_for_build', { buildCode: 'build-1' }), /unexpected build or subscription/);
+  response = { subscriptionCode: 'other', buildCode: 'build-1', buildStatus: 'SUCCESS' };
+  await assert.rejects(call('wait_for_build', { buildCode: 'build-1' }), /unexpected build or subscription/);
 });
