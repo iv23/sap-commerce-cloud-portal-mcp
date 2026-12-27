@@ -4,6 +4,68 @@ Query SAP Commerce Cloud from Codex or another stdio MCP client. The desktop set
 
 The wizard keeps the client ID and client secret in the OS credential store. It installs no background service. It does not register any change tool. Use a dedicated SAP technical user with read-only rights.
 
+## Get credentials from SAP Commerce Cloud Portal
+
+Before running the wizard or Docker container, gather these five values from your [SAP Commerce Cloud Portal](https://help.sap.com/docs/SAP_COMMERCE_CLOUD_PUBLIC_CLOUD/452dcbb0e00f47e88a69cdaeb87a925d/66abfe678b55457fab235ce8039dda71.html?locale=en-US):
+
+### 1. Find your subscription code
+
+Sign in to the Cloud Portal and open your subscription. The code is the segment after `/subscription/` in the browser URL:
+
+```text
+https://portal.commerce.ondemand.com/subscription/<SAP_SUBSCRIPTION_CODE>/applications/...
+```
+
+### 2. Create a technical user
+
+1. In the left-hand navigation, go to **User Management → Technical Users**.
+2. Click **Create**.
+3. Choose the least-privilege **Role** you need (for example, `CUSTOMER_DEVELOPER` rather than `CUSTOMER_SYS_ADMIN`).
+4. Under **Environment Access**, select only the environments this MCP should be able to read.
+5. Click **Create**.
+
+> **Copy the credentials immediately.** SAP displays the generated `client_secret` only once, and secrets are valid for **6 months**. Store them in your OS keyring (desktop mode) or secret manager (Docker mode). Never commit them to Git or paste them into chat.
+
+### 3. Map the portal values to environment variables
+
+| Cloud Portal field | Environment variable | Notes |
+| --- | --- | --- |
+| Subscription URL code | `SAP_SUBSCRIPTION_CODE` | Alphanumeric code from step 1 |
+| Token endpoint (`token_endpoint`) | `SAP_TOKEN_URL` | Exact HTTPS URL without query string or fragment |
+| Resource (`resource`) | `SAP_RESOURCE` | Exact OAuth resource value issued by SAP |
+| Client ID (`client_id`) | `SAP_CLIENT_ID` | Technical user client ID |
+| Client secret (`client_secret`) | `SAP_CLIENT_SECRET` | Shown once at creation; rotate before 6-month expiry |
+
+### 4. Optional: verify the credentials with `curl`
+
+Exchange the credentials for a temporary Bearer token (never save the output to a file in the repository):
+
+```sh
+curl -sS "$SAP_TOKEN_URL" -X POST \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -H "Accept: application/json" \
+  --data-urlencode "client_id=$SAP_CLIENT_ID" \
+  --data-urlencode "client_secret=$SAP_CLIENT_SECRET" \
+  --data-urlencode "grant_type=client_credentials" \
+  --data-urlencode "resource=$SAP_RESOURCE"
+```
+
+You should receive JSON with `access_token`, `token_type: "Bearer"`, and `expires_in`. You can test a single read-only call using the `x-approuter-authorization` header:
+
+```sh
+curl -sS "https://portalapi.commerce.ondemand.com/v2/subscriptions/$SAP_SUBSCRIPTION_CODE/environments" \
+  -H "x-approuter-authorization: Bearer <ACCESS_TOKEN>"
+```
+
+A successful `HTTP 200` response confirms the technical user has access. If you get `403`, check the technical user's role and environment assignments in the Cloud Portal.
+
+### 5. Rotation and cleanup
+
+- Rotate the technical user secret in **User Management → Technical Users** before the 6-month expiry.
+- In desktop mode, run `npm run keyring` (or `npm run keyring -- --profile <name>`) to update the stored pair.
+- In Docker mode, update the secret in your secret manager or launch environment and restart the MCP client.
+- If a credential is ever exposed, delete or rotate it immediately in the Cloud Portal.
+
 ## Quick start
 
 Install **Node.js 22.14 or newer**, npm, Git and Codex. Open a terminal in the desktop session that runs Codex. On Linux, check the requirements below first.
