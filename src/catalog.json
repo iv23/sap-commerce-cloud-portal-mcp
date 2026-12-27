@@ -1,0 +1,1105 @@
+{
+  "version": "2.0.12",
+  "operations": {
+    "getInformationReporting": {
+      "method": "GET",
+      "path": "/dpi/discovery/informationReporting"
+    },
+    "getIlmObject": {
+      "method": "GET",
+      "path": "/dpi/discovery/retention/ilm-object"
+    },
+    "getDataSubjectRole": {
+      "method": "GET",
+      "path": "/dpi/discovery/dataSubjectRole"
+    },
+    "getServices": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/services"
+    },
+    "getProperty": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/services/{serviceCode}/properties/{propertyCode}"
+    },
+    "putProperty": {
+      "method": "PUT",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/services/{serviceCode}/properties/{propertyCode}",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "key",
+          "value"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "object"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getBuilds": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/builds",
+      "query": {
+        "statusNot": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "$top": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "$skip": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "$orderby": {
+          "type": "string"
+        },
+        "$count": {
+          "type": "boolean"
+        }
+      }
+    },
+    "createBuild": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/builds",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "branch",
+          "name"
+        ],
+        "properties": {
+          "applicationCode": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "customBuildSecrets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getBuild": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/builds/{buildCode}"
+    },
+    "deleteBuild": {
+      "method": "DELETE",
+      "path": "/subscriptions/{subscriptionCode}/builds/{buildCode}"
+    },
+    "getBuildProgress": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/builds/{buildCode}/progress"
+    },
+    "getBuildLogs": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/builds/{buildCode}/logs"
+    },
+    "getDeploymentModes": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/deploymentmodes"
+    },
+    "getDeployments": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/deployments",
+      "query": {
+        "buildCode": {
+          "type": "string"
+        },
+        "environmentCode": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "$top": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "$skip": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "$orderby": {
+          "type": "string"
+        },
+        "$count": {
+          "type": "boolean"
+        }
+      }
+    },
+    "createDeployment": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/deployments",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "buildCode",
+          "environmentCode",
+          "databaseUpdateMode",
+          "strategy"
+        ],
+        "properties": {
+          "buildCode": {
+            "type": "string"
+          },
+          "environmentCode": {
+            "type": "string"
+          },
+          "databaseUpdateMode": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "UPDATE",
+              "INITIALIZE"
+            ]
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "ROLLING_UPDATE",
+              "RECREATE",
+              "GREEN"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getDeployment": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}"
+    },
+    "createDeploymentDecision": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}/decisions",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "REJECT",
+              "PREPARE_CANARY"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getDeploymentDecisions": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}/decisions"
+    },
+    "updateTrafficSplit": {
+      "method": "PUT",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}/trafficsplit",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "percentage"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "percentage": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "endpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "percentage"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "percentage": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getTrafficSplit": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}/trafficsplit"
+    },
+    "getTrafficSplitHistory": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}/trafficsplit/history",
+      "query": {
+        "$top": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "$skip": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "$orderby": {
+          "type": "string"
+        },
+        "$count": {
+          "type": "boolean"
+        }
+      }
+    },
+    "getDeploymentProgress": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}/progress"
+    },
+    "getDeploymentCancellationOptions": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}/cancellationoptions"
+    },
+    "createDeploymentCancellation": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/deployments/{deploymentCode}/cancellation",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "properties": {
+          "rollbackDatabase": {
+            "type": "boolean"
+          },
+          "cancelReason": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 255
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getEnvironments": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments",
+      "query": {
+        "status": {
+          "type": "string"
+        },
+        "deploymentStatus": {
+          "type": "string"
+        }
+      }
+    },
+    "getEndpoints": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/endpoints",
+      "query": {
+        "webProxy": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        }
+      }
+    },
+    "updateEndpoints": {
+      "method": "PATCH",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/endpoints",
+      "media": "application/merge-patch+json",
+      "body": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "createEndpoint": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/endpoints",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "name",
+          "domainName",
+          "protocol",
+          "access",
+          "k8sService",
+          "k8sServiceVersion"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{3,10}$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9 ._-]+$"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "[\\s\\S]{0,4000}"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "domainName": {
+            "type": "string",
+            "pattern": "^((?!-)[A-Za-z0-9-]{1,63}(?<!-)\\.){1,126}((?!-)[A-Za-z0-9-]{2,63}(?<!-))$"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "HTTP",
+              "HTTPS"
+            ]
+          },
+          "k8sService": {
+            "type": "string",
+            "pattern": "^.+$"
+          },
+          "k8sServiceVersion": {
+            "type": "string",
+            "enum": [
+              "GREEN",
+              "BLUE",
+              "UNSPECIFIED"
+            ]
+          },
+          "proxyTimeOut": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "ALLOW_ALL",
+              "DENY_ALL"
+            ]
+          },
+          "sslCertificate": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{3,10}$"
+          },
+          "mtlsCertificateCode": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{3,10}$"
+          },
+          "mtlsAllowedDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ipFilteringSets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "redirectSets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "staticFileSet": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{3,10}$"
+          },
+          "denyPathsSet": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{3,10}$"
+          },
+          "webProxy": {
+            "type": "string"
+          },
+          "responseHeaderSet": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{3,10}$"
+          },
+          "maintenanceMode": {
+            "type": "boolean"
+          },
+          "caching": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "defaultExpire": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxExpire": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "paths": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "wafConfig": {
+            "type": "object",
+            "properties": {
+              "rateLimiting": {
+                "type": "object",
+                "properties": {
+                  "threshold": {
+                    "type": "integer"
+                  },
+                  "cooldownTimeInSeconds": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getEndpoint": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/endpoints/{endpointCode}"
+    },
+    "updateEndpoint": {
+      "method": "PATCH",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/endpoints/{endpointCode}",
+      "media": "application/merge-patch+json",
+      "body": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "deleteEndpoint": {
+      "method": "DELETE",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/endpoints/{endpointCode}"
+    },
+    "getDatabackups": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/databackups",
+      "query": {
+        "status": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "$top": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "$skip": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "createDatabackup": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/databackups",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "databackupContent": {
+            "type": "object",
+            "required": [
+              "databasesBackup",
+              "storagesBackup"
+            ],
+            "properties": {
+              "databasesBackup": {
+                "type": "object",
+                "required": [
+                  "included"
+                ],
+                "properties": {
+                  "included": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "storagesBackup": {
+                "type": "object",
+                "required": [
+                  "included"
+                ],
+                "properties": {
+                  "included": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "databackupType": {
+            "type": "string"
+          },
+          "maxSizeInMb": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getDatabackup": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/databackups/{databackupCode}"
+    },
+    "deleteDatabackup": {
+      "method": "DELETE",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/databackups/{databackupCode}"
+    },
+    "changeDatabackupState": {
+      "method": "PUT",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/databackups/{databackupCode}/state",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "CANCEL"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getDatarestores": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/datarestores",
+      "query": {
+        "$orderby": {
+          "type": "string"
+        }
+      }
+    },
+    "createDatarestore": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/datarestores",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "properties": {
+          "databackupCode": {
+            "type": "string"
+          },
+          "sourceEnvironmentCode": {
+            "type": "string"
+          },
+          "restorePointTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getDatarestore": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/datarestores/{datarestoreCode}"
+    },
+    "changeDatarestoreState": {
+      "method": "PUT",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/datarestores/{datarestoreCode}/state",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "CANCEL"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getScheduledActivities": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/scheduledactivities",
+      "query": {
+        "activityType": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "$top": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "$skip": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "$orderby": {
+          "type": "string"
+        }
+      }
+    },
+    "createScheduledActivity": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/scheduledactivities",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "activityType",
+          "scheduledTimestamp"
+        ],
+        "properties": {
+          "activityType": {
+            "type": "string"
+          },
+          "scheduledTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getScheduledActivity": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/scheduledactivities/{activityCode}"
+    },
+    "updateScheduledActivity": {
+      "method": "PATCH",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/scheduledactivities/{activityCode}",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "scheduledTimestamp"
+        ],
+        "properties": {
+          "scheduledTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "cancelScheduledActivity": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/scheduledactivities/{activityCode}/cancel"
+    },
+    "getBillingConfiguration": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/billingConfiguration"
+    },
+    "putBillingConfiguration": {
+      "method": "PUT",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/billingConfiguration",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "sapProductNumber",
+          "crmTenantId"
+        ],
+        "properties": {
+          "sapProductNumber": {
+            "type": "string"
+          },
+          "crmTenantId": {
+            "type": "string"
+          },
+          "tenantBusinessTypeCode": {
+            "type": "string"
+          },
+          "tenantBusinessTypeName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getCertificates": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/certificates"
+    },
+    "createCertificate": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/certificates",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "name",
+          "certificate",
+          "certificateKey"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "certificate": {
+            "type": "string",
+            "pattern": "[-A-Za-z0-9/+=\\s]+"
+          },
+          "certificateKey": {
+            "type": "string",
+            "pattern": "[-A-Za-z0-9/+=\\s]+"
+          },
+          "caCertificate": {
+            "type": "string",
+            "pattern": "[-A-Za-z0-9/+=\\s]+"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getCertificateDetails": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/certificates/{certificateCode}"
+    },
+    "deleteCertificate": {
+      "method": "DELETE",
+      "path": "/subscriptions/{subscriptionCode}/certificates/{certificateCode}"
+    },
+    "getEnvironmentScalingDetail": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/scaling"
+    },
+    "updateEnvironmentScalingDetail": {
+      "method": "PATCH",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/scaling",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "properties": {
+          "kubernetesClusters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "maxWorkerCount": {
+                  "type": "integer"
+                },
+                "workerVmType": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "databaseSchemas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "maxSizeInMb": {
+                  "type": "integer"
+                },
+                "haReplicaCount": {
+                  "type": "integer"
+                },
+                "haEnabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "performance": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "replicas": {
+                  "type": "integer"
+                },
+                "requestsCpu": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.[0-9])?$"
+                },
+                "noLimitsCpu": {
+                  "type": "boolean"
+                },
+                "requestsMemory": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.[0-9])?$"
+                },
+                "memoryScaleFactor": {
+                  "type": "number",
+                  "minimum": 1.0,
+                  "maximum": 2.99
+                },
+                "storageSize": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getEnvironmentScalingOption": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/environments/{environmentCode}/scalingOptions"
+    },
+    "getStaticFileSets": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/staticfiles"
+    },
+    "createStaticFileSet": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/staticfiles",
+      "media": "multipart/form-data",
+      "body": {
+        "type": "object",
+        "required": [
+          "name",
+          "file"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "file": {
+            "type": "string",
+            "description": "Base64 ZIP data, never a file path."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "getStaticFileSet": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/staticfiles/{fileSetCode}"
+    },
+    "deleteStaticFileSet": {
+      "method": "DELETE",
+      "path": "/subscriptions/{subscriptionCode}/staticfiles/{fileSetCode}"
+    },
+    "getAllRolesForSubscription": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/roles"
+    },
+    "getAllUserRoleAssignments": {
+      "method": "GET",
+      "path": "/subscriptions/{subscriptionCode}/userroleassignments"
+    },
+    "createUserRoleAssignment": {
+      "method": "POST",
+      "path": "/subscriptions/{subscriptionCode}/userroleassignments",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "username",
+          "email",
+          "role",
+          "environments"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "updateUserRoleAssignment": {
+      "method": "PATCH",
+      "path": "/subscriptions/{subscriptionCode}/userroleassignments",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "username",
+          "role",
+          "environments"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "deleteUserRoleAssignment": {
+      "method": "DELETE",
+      "path": "/subscriptions/{subscriptionCode}/userroleassignments",
+      "media": "application/json",
+      "body": {
+        "type": "object",
+        "required": [
+          "username",
+          "role"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

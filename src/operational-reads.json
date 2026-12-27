@@ -1,0 +1,13 @@
+[
+  "getEnvironments",
+  "getBuilds", "getBuild", "getBuildProgress",
+  "getDeployments", "getDeployment", "getDeploymentProgress", "getDeploymentModes",
+  "getDeploymentDecisions", "getDeploymentCancellationOptions",
+  "getTrafficSplit", "getTrafficSplitHistory",
+  "getServices", "getProperty", "getEndpoints", "getEndpoint",
+  "getDatabackups", "getDatabackup", "getDatarestores", "getDatarestore",
+  "getScheduledActivities", "getScheduledActivity",
+  "getEnvironmentScalingDetail", "getEnvironmentScalingOption",
+  "getCertificates", "getCertificateDetails",
+  "getStaticFileSets", "getStaticFileSet"
+]

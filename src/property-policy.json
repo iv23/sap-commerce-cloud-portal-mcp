@@ -1,0 +1,9 @@
+{
+  "denyNameFragments": [],
+  "keys": {
+    "backoffice.fill.typefacade.cache.on.startup": "boolean",
+    "storefront.wro4j.enabled": "boolean",
+    "cronjob.logtofile.threshold": "logLevel",
+    "log4j2.logger.sync.level": "logLevel"
+  }
+}

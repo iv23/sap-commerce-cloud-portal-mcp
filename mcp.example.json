@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sap-commerce-portal": {
+      "command": "node",
+      "args": [
+        "--env-file=/etc/sap-portal-mcp/server.env",
+        "/opt/sap-portal-mcp/src/main.js"
+      ]
+    }
+  }
+}
