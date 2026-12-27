@@ -17,4 +17,4 @@ If credentials were exposed, revoke or rotate them with the issuer immediately. 
 
 ## Maintainers
 
-Keep the default branch protected and require review for changes affecting credentials or authorization. Use protected runners for trusted workloads. The GitLab pipeline uses synthetic test data, npm auditing and GitLab secret detection. Run security checks without live secrets. Review security reports before merging. Use a private channel for vulnerability details.
+Keep the default branch protected. GitHub currently requires a pull request, blocks force pushes and branch deletion for non-admins, and does not require an approving review or enforce restrictions for administrators. Review changes affecting credentials or authorization before merging. Use protected runners for trusted workloads. The GitLab pipeline uses synthetic test data, npm auditing and GitLab secret detection. Run security checks without live secrets. Review security reports before merging. Use a private channel for vulnerability details.
