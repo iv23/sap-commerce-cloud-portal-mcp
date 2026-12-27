@@ -22,6 +22,7 @@
     "setup": "node scripts/setup.js"
   },
   "private": true,
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://gitlab.com/forgetfulproject-mcp/ForgetfulProject-SAPComerceCloudPortalMCP.git"
