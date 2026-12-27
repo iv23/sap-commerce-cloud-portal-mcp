@@ -29,6 +29,57 @@ Verify the displayed token endpoint before typing `YES`. The wizard saves the cr
 
 Open the checkout as a trusted project in Codex and start a new session. For CLI users, run `codex mcp get sap-commerce-portal` from the project root to check discovery. Keep its output private. Try asking Codex to list environments and compare the deployed build on each one.
 
+## Docker
+
+Run the server in a container on any OS with Docker. The container runs as the non-root `node` user with `--read-only --allow-properties`, exposing all **28 read-only tools** including filtered `getProperty`. It does not use an OS keyring; pass credentials as environment variables from your secret manager or launch environment.
+
+### Build the image
+
+```sh
+docker build -t sap-commerce-cloud-portal-mcp:local .
+```
+
+### Verify over MCP stdio
+
+```sh
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+| docker run -i --rm --read-only sap-commerce-cloud-portal-mcp:local
+```
+
+### Configure in an MCP client
+
+Works with any stdio MCP client (Codex, Claude Desktop, VS Code, Cursor, Windsurf, Cline, Zed, MCP Inspector, etc.). Export the 5 variables in the environment that launches your client (or inject them via your secret manager):
+
+- `SAP_SUBSCRIPTION_CODE`
+- `SAP_TOKEN_URL`
+- `SAP_RESOURCE`
+- `SAP_CLIENT_ID`
+- `SAP_CLIENT_SECRET`
+
+```json
+{
+  "mcpServers": {
+    "sap-commerce-portal": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm", "--read-only",
+        "-e", "SAP_SUBSCRIPTION_CODE",
+        "-e", "SAP_TOKEN_URL",
+        "-e", "SAP_RESOURCE",
+        "-e", "SAP_CLIENT_ID",
+        "-e", "SAP_CLIENT_SECRET",
+        "sap-commerce-cloud-portal-mcp:local"
+      ]
+    }
+  }
+}
+```
+
+A template for submitting to the official `docker/mcp-registry` is included at [docker-mcp/server.yaml](docker-mcp/server.yaml). Publishing there requires making the GitHub repository public and filling in `source.commit` with the target commit SHA.
+
 ## Platform requirements
 
 | Platform | Credential provider | Setup |
