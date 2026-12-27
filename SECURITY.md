@@ -2,7 +2,7 @@
 
 ## Report privately
 
-Use a **confidential** GitLab issue visible only to project members. If that option is unavailable, contact a maintainer privately. Include the affected version, OS and a minimal reproduction using fake data. Never upload SAP responses, subscription IDs, private keys, tokens, credentials, review signatures or your local Codex configuration.
+Use [GitHub private vulnerability reporting](https://github.com/iv23/sap-commerce-cloud-portal-mcp/security/advisories/new) to send a confidential report to the maintainers. Do not open a public issue with vulnerability details. Include the affected version, OS and a minimal reproduction using fake data. Never upload SAP responses, subscription IDs, private keys, tokens, credentials, review signatures or your local Codex configuration.
 
 If credentials were exposed, revoke or rotate them with the issuer immediately. Replacing a keyring item alone cannot revoke credentials.
 
@@ -17,4 +17,4 @@ If credentials were exposed, revoke or rotate them with the issuer immediately. 
 
 ## Maintainers
 
-Keep the default branch protected and require review for changes affecting credentials or authorization. Use protected runners for trusted workloads. The included pipeline uses synthetic test data, npm auditing and GitLab secret detection. Run it without live secrets. Review security reports before merging. Use a private channel for vulnerability details.
+Keep the default branch protected and require review for changes affecting credentials or authorization. Use protected runners for trusted workloads. The GitLab pipeline uses synthetic test data, npm auditing and GitLab secret detection. Run security checks without live secrets. Review security reports before merging. Use a private channel for vulnerability details.
