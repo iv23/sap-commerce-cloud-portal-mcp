@@ -391,3 +391,35 @@ test('build polling cancellation aborts an outstanding OAuth request', async t =
   controller.abort();
   await assert.rejects(pending, /cancelled/);
 });
+
+test('build and deployment require independent approvals across the full workflow', async t => {
+  const { call, requests } = fixture(t, {
+    SAP_CHANGE_OPERATIONS: 'createBuild,createDeployment',
+  }, (url, options) => {
+    if (url.endsWith('/builds') && options.method === 'POST') {
+      return Response.json({ code: 'release-1', status: 'SCHEDULED' }, { status: 201 });
+    }
+    if (url.endsWith('/builds/release-1/progress') && options.method === 'GET') {
+      return Response.json({ buildCode: 'release-1', buildStatus: 'SUCCESS', percentage: 100 });
+    }
+    if (url.endsWith('/deployments') && options.method === 'POST') {
+      return Response.json({ code: 'deployment-1', status: 'SCHEDULED' }, { status: 201 });
+    }
+    return new Response(null, { status: 404 });
+  });
+  const build = await call('propose_createBuild', { body: { name: 'release', branch: 'main' } });
+  assert.equal(requests.length, 0);
+  const buildSignature = approval(build);
+  const created = await call('execute_change', buildSignature);
+  assert.equal(created.data.code, 'release-1');
+  const polled = await call('wait_for_build', { buildCode: created.data.code });
+  assert.equal(polled.progress.buildStatus, 'SUCCESS');
+  const deploy = await call('propose_createDeployment', {
+    body: { ...deployment.body, buildCode: created.data.code },
+  });
+  assert.equal(requests.filter(r => r.method === 'POST' && r.url.includes('/deployments')).length, 0);
+  await assert.rejects(call('execute_change', { id: deploy.review.id, signature: buildSignature.signature }), /signature/);
+  assert.equal((await call('execute_change', approval(deploy))).data.code, 'deployment-1');
+  await assert.rejects(call('execute_change', buildSignature), /used/);
+  assert.deepEqual(requests.map(r => r.method), ['POST', 'POST', 'GET', 'POST']);
+});
