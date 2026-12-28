@@ -56,6 +56,7 @@ test('MCP stdio initializes read-only and blocks direct, proposed and execute ca
   const client = new Client({ name: 'test', version: '1' });
   const transport = new StdioClientTransport({ command: process.execPath, args: ['src/main.js'], env });
   await client.connect(transport);
+  assert.equal(client.getServerVersion().version, '1.0.1');
   t.after(() => client.close());
   const { tools } = await client.listTools();
   assert.equal(tools.length, 31);
@@ -81,7 +82,7 @@ test('fail closed on config mistakes, missing approval controls and wildcard sco
 test('all 63 operations are classified. No raw mutation, arbitrary request or approval tool', t => {
   const { list } = fixture(t);
   const tools = list();
-  assert.equal(tools.length, 64);
+  assert.equal(tools.length, 65);
   assert.equal(writes.length, 28);
   for (const [name, op] of Object.entries(operations)) {
     const read = op.method === 'GET';
@@ -351,7 +352,7 @@ test('all operational tools route to GET and mask nested log links and property 
         properties: [{ key: 'example', value: 'hidden-value' }], certificate_key: 'hidden-key' });
     },
   });
-  for (const name of publicReads) {
+  for (const name of publicReads.filter(n => n !== 'wait_for_build')) {
     const path = operations[name].path;
     const args = Object.fromEntries([...path.matchAll(/\{(\w+)\}/g)]
       .filter(([, key]) => key !== 'subscriptionCode').map(([, key]) => [key, 'example']));
@@ -363,4 +364,105 @@ test('all operational tools route to GET and mask nested log links and property 
   }
   assert.equal(requests.length, 27);
   tools.close();
+});
+
+test('build polling reports success and does not dispatch changes', async t => {
+  let count = 0;
+  const { call, requests } = fixture(t, {}, () => Response.json({
+    subscriptionCode: 'shop-123', buildCode: 'build-1', buildStatus: ++count === 1 ? 'SUCCESS' : 'FAIL', percentage: 100,
+  }));
+  const result = await call('wait_for_build', { buildCode: 'build-1', timeoutSeconds: 5, intervalSeconds: 5 });
+  assert.equal(result.state, 'terminal');
+  assert.equal(result.progress.buildStatus, 'SUCCESS');
+  assert.equal(result.checks, 1);
+  assert.equal(requests[1].method, 'GET');
+  assert.match(requests[1].url, /builds\/build-1\/progress$/);
+  await assert.rejects(call('wait_for_build', { buildCode: 'build-1', intervalSeconds: 1 }), /Invalid input/);
+});
+
+test('build polling cancellation aborts an outstanding OAuth request', async t => {
+  const { settings } = fixture(t);
+  const tools = createTools(configure(settings), {
+    audit: () => {},
+    fetchFn: async () => new Promise(() => {}),
+  });
+  t.after(() => tools.close());
+  const controller = new AbortController();
+  const pending = tools.call('wait_for_build', { buildCode: 'build-1' }, controller.signal);
+  controller.abort();
+  await assert.rejects(pending, /cancelled/);
+});
+
+test('build and deployment require independent approvals across the full workflow', async t => {
+  const { call, requests } = fixture(t, {
+    SAP_CHANGE_OPERATIONS: 'createBuild,createDeployment',
+  }, (url, options) => {
+    if (url.endsWith('/builds') && options.method === 'POST') {
+      return Response.json({ code: 'release-1', status: 'SCHEDULED' }, { status: 201 });
+    }
+    if (url.endsWith('/builds/release-1/progress') && options.method === 'GET') {
+      return Response.json({ subscriptionCode: 'shop-123', buildCode: 'release-1', buildStatus: 'SUCCESS', percentage: 100 });
+    }
+    if (url.endsWith('/deployments') && options.method === 'POST') {
+      return Response.json({ code: 'deployment-1', status: 'SCHEDULED' }, { status: 201 });
+    }
+    return new Response(null, { status: 404 });
+  });
+  const build = await call('propose_createBuild', { body: { name: 'release', branch: 'main' } });
+  assert.equal(requests.length, 0);
+  const buildSignature = approval(build);
+  const created = await call('execute_change', buildSignature);
+  assert.equal(created.data.code, 'release-1');
+  const polled = await call('wait_for_build', { buildCode: created.data.code });
+  assert.equal(polled.progress.buildStatus, 'SUCCESS');
+  const deploy = await call('propose_createDeployment', {
+    body: { ...deployment.body, buildCode: created.data.code },
+  });
+  assert.equal(requests.filter(r => r.method === 'POST' && r.url.includes('/deployments')).length, 0);
+  await assert.rejects(call('execute_change', { id: deploy.review.id, signature: buildSignature.signature }), /signature/);
+  assert.equal((await call('execute_change', approval(deploy))).data.code, 'deployment-1');
+  await assert.rejects(call('execute_change', buildSignature), /used/);
+  assert.deepEqual(requests.map(r => r.method), ['POST', 'POST', 'GET', 'POST']);
+});
+
+test('build polling refuses progress for a different build or subscription', async t => {
+  let response = { subscriptionCode: 'shop-123', buildCode: 'other', buildStatus: 'SUCCESS' };
+  const { call } = fixture(t, {}, () => Response.json(response));
+  await assert.rejects(call('wait_for_build', { buildCode: 'build-1' }), /unexpected build or subscription/);
+  response = { subscriptionCode: 'other', buildCode: 'build-1', buildStatus: 'SUCCESS' };
+  await assert.rejects(call('wait_for_build', { buildCode: 'build-1' }), /unexpected build or subscription/);
+});
+
+test('build polling reports failed and deleted builds as terminal without deploying', async t => {
+  let status = 'FAIL';
+  const { call, requests } = fixture(t, {}, () => Response.json({
+    subscriptionCode: 'shop-123', buildCode: 'build-1', buildStatus: status, percentage: 40,
+  }));
+  for (status of ['FAIL', 'DELETED']) {
+    const result = await call('wait_for_build', { buildCode: 'build-1' });
+    assert.equal(result.state, 'terminal');
+    assert.equal(result.progress.buildStatus, status);
+  }
+  assert.equal(requests.filter(r => r.url.includes('/deployments')).length, 0);
+});
+
+test('build polling times out while an OAuth request is stalled', async t => {
+  const { settings } = fixture(t);
+  const tools = createTools(configure(settings), {
+    audit: () => {},
+    fetchFn: async () => new Promise(() => {}),
+  });
+  t.after(() => tools.close());
+  // Keep the event loop alive while AbortSignal.timeout's unref'ed timer fires.
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    const result = await tools.call('wait_for_build', {
+      buildCode: 'build-1', timeoutSeconds: 5, intervalSeconds: 5,
+    });
+    assert.equal(result.state, 'timed_out');
+    assert.equal(result.checks, 0);
+    assert.equal(result.progress, null);
+  } finally {
+    clearInterval(keepAlive);
+  }
 });

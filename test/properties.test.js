@@ -37,7 +37,7 @@ test('property reads use only the fixed block and return exact allowed typed fie
     ...record(['! private', 'some.secret=do-not-return', key + ' = true', level + ': WARN', 'unapproved=false'].join('\r\n')),
     metadata: 'must-not-return', flags: ['example'],
   }));
-  for (const environmentCode of ['d1', 's1', 'p1']) {
+  for (const environmentCode of ['d1', 's1', 'p1', 'custom-env']) {
     for (const serviceCode of ['hcs_common','hcs_platform_backgroundProcessing','apache_ingress']) {
       const args = { environmentCode, serviceCode };
       const result = await api.call('getProperty', args);
@@ -57,7 +57,7 @@ test('rejects sensitive keys, other blocks, writes, extra parameters and other e
   const api = mockServer(t, () => { throw new Error('Unexpected network access'); });
   for (const extra of [
     { propertyCode: 'initialpassword' }, { propertyCode: 'InitialPassword' }, { propertyCode: 'customer-properties/../initialpassword' },
-    { environmentCode: 'q1' }, { serviceCode: '../hcs_common' }, { serviceCode: 'hcs_common%2fproperties' },
+    { environmentCode: '../q1' }, { serviceCode: '../hcs_common' }, { serviceCode: 'hcs_common%2fproperties' },
     { key: 'database.password' }, { key: 'unknown' }, { key: '*' }, { raw: true }, { body: {} },
   ]) await assert.rejects(api.call('getProperty', { ...target, ...extra }), /Invalid input/);
   for (const name of ['putProperty', 'propose_putProperty', 'execute_change']) {

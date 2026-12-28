@@ -1,5 +1,5 @@
 name: sap-commerce-cloud-portal
-image: mcp/sap-commerce-cloud-portal
+image: ghcr.io/iv23/sap-commerce-cloud-portal:latest
 type: server
 meta:
   category: devops
@@ -8,16 +8,32 @@ meta:
     - commerce-cloud
     - deployments
     - read-only
-  about:
-    title: SAP Commerce Cloud Portal
-    description: Read-only MCP server for querying SAP Commerce Cloud environments, builds, deployments, services, endpoints, backups, restores, scaling, certificates, traffic splits, and static files.
-    icon: https://www.google.com/s2/favicons?domain=sap.com&sz=64
-  source:
-    # docker/mcp-registry requires a public GitHub repository with a permissive license (e.g. MIT, Apache-2.0).
-    project: https://github.com/iv23/sap-commerce-cloud-portal-mcp
-    commit: REPLACE_WITH_COMMIT_SHA
+about:
+  title: SAP Commerce Cloud Portal
+  description: Read-only MCP server for querying SAP Commerce Cloud environments, builds, deployments, services, filtered properties, endpoints, backups, restores, scaling, certificates, traffic splits, and static files.
+  icon: https://www.google.com/s2/favicons?domain=sap.com&sz=64
+source:
+  project: https://github.com/iv23/sap-commerce-cloud-portal-mcp
+  commit: 186217065ca35d9052074ad79522931ca322ff48
 config:
   description: Configure your SAP Commerce Cloud Portal technical user (read-only recommended).
+  secrets:
+    - name: sap-commerce-cloud-portal.client_id
+      env: SAP_CLIENT_ID
+      example: YOUR_SAP_CLIENT_ID
+    - name: sap-commerce-cloud-portal.client_secret
+      env: SAP_CLIENT_SECRET
+      example: YOUR_SAP_CLIENT_SECRET
+  env:
+    - name: SAP_SUBSCRIPTION_CODE
+      example: YOUR_SUBSCRIPTION_CODE
+      value: '{{sap-commerce-cloud-portal.subscription_code}}'
+    - name: SAP_TOKEN_URL
+      example: https://your-tenant.accounts.ondemand.com/oauth2/token
+      value: '{{sap-commerce-cloud-portal.token_url}}'
+    - name: SAP_RESOURCE
+      example: urn:sap:commerce:cloud:portal
+      value: '{{sap-commerce-cloud-portal.oauth_resource}}'
   parameters:
     type: object
     properties:
@@ -34,20 +50,3 @@ config:
       - subscription_code
       - token_url
       - oauth_resource
-  env:
-    - name: SAP_SUBSCRIPTION_CODE
-      example: YOUR_SUBSCRIPTION_CODE
-      value: "{{sap-commerce-cloud-portal.subscription_code}}"
-    - name: SAP_TOKEN_URL
-      example: https://your-tenant.accounts.ondemand.com/oauth2/token
-      value: "{{sap-commerce-cloud-portal.token_url}}"
-    - name: SAP_RESOURCE
-      example: urn:sap:commerce:cloud:portal
-      value: "{{sap-commerce-cloud-portal.oauth_resource}}"
-  secrets:
-    - name: sap-commerce-cloud-portal.client_id
-      env: SAP_CLIENT_ID
-      example: YOUR_SAP_CLIENT_ID
-    - name: sap-commerce-cloud-portal.client_secret
-      env: SAP_CLIENT_SECRET
-      example: YOUR_SAP_CLIENT_SECRET

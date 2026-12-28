@@ -1,0 +1,43 @@
+name: sap-commerce-cloud-portal
+type: server
+title: SAP Commerce Cloud Portal
+description: Read-only MCP server for querying SAP Commerce Cloud environments, builds,
+  deployments, services, filtered properties, endpoints, backups, restores, scaling,
+  certificates, traffic splits, and static files.
+image: ghcr.io/iv23/sap-commerce-cloud-portal@sha256:5f097e6087fc36353bc0574d0c2c36d8900efbe612ebd9bcc44ea50d12eef5b3
+secrets:
+- name: sap-commerce-cloud-portal.client_id
+  env: SAP_CLIENT_ID
+  example: YOUR_SAP_CLIENT_ID
+- name: sap-commerce-cloud-portal.client_secret
+  env: SAP_CLIENT_SECRET
+  example: YOUR_SAP_CLIENT_SECRET
+env:
+- name: SAP_SUBSCRIPTION_CODE
+  example: YOUR_SUBSCRIPTION_CODE
+  value: '{{sap-commerce-cloud-portal.subscription_code}}'
+- name: SAP_TOKEN_URL
+  example: https://your-tenant.accounts.ondemand.com/oauth2/token
+  value: '{{sap-commerce-cloud-portal.token_url}}'
+- name: SAP_RESOURCE
+  example: urn:sap:commerce:cloud:portal
+  value: '{{sap-commerce-cloud-portal.oauth_resource}}'
+config:
+- name: sap-commerce-cloud-portal
+  description: Configure your SAP Commerce Cloud Portal technical user (read-only
+    recommended).
+  type: object
+  properties:
+    subscription_code:
+      type: string
+      description: SAP Commerce Cloud subscription code from the Cloud Portal URL.
+    token_url:
+      type: string
+      description: SAP-issued HTTPS OAuth token endpoint (without query or fragment).
+    oauth_resource:
+      type: string
+      description: Exact OAuth resource value supplied by SAP.
+  required:
+  - subscription_code
+  - token_url
+  - oauth_resource

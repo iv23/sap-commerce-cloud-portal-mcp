@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { registration } from './registration.js';
+import { discoveredCodes } from './check-properties-lib.js';
 
 const { transport, enabled_tools, headless } = registration();
 if (headless) throw new Error('Service property reads require a desktop keyring profile.');
@@ -22,12 +23,14 @@ try {
   const schema = tools.find(tool => tool.name === 'getProperty').inputSchema;
   assert.deepEqual(schema.properties.propertyCode.enum, ['customer-properties']);
   const keys = new Set(schema.properties.key?.enum ?? []);
-  await Promise.all(['d1', 's1', 'p1'].map(async environmentCode => {
+  const environments = discoveredCodes(await read('getEnvironments', {}));
+  if (!environments.length) console.log('SAP returned no environments for this subscription.');
+  await Promise.all(environments.map(async environmentCode => {
     const results = await read('getServices', { environmentCode });
-    const services = Array.isArray(results) ? results : results.value;
+    const services = discoveredCodes(results);
     let success = 0, populated = 0;
     const missing = [];
-    for (const { code: serviceCode } of services) {
+    for (const serviceCode of services) {
       try {
         const data = await read('getProperty', { environmentCode, serviceCode });
         assert(data.filtered === true && Object.keys(data).length === 2);

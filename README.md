@@ -24,7 +24,7 @@ https://portal.commerce.ondemand.com/subscription/<SAP_SUBSCRIPTION_CODE>/applic
 4. Under **Environment Access**, select only the environments this MCP should be able to read.
 5. Click **Create**.
 
-> **Copy the credentials immediately.** SAP displays the generated `client_secret` only once, and secrets are valid for **6 months**. Store them in your OS keyring (desktop mode) or secret manager (Docker mode). Never commit them to Git or paste them into chat.
+> **Copy the credentials immediately.** SAP displays the credential set when the technical user is created. Record the expiration date shown in the portal. Store them in your OS keyring (desktop mode) or secret manager (Docker mode). Never commit them to Git or paste them into chat.
 
 ### 3. Map the portal values to environment variables
 
@@ -34,34 +34,17 @@ https://portal.commerce.ondemand.com/subscription/<SAP_SUBSCRIPTION_CODE>/applic
 | Token endpoint (`token_endpoint`) | `SAP_TOKEN_URL` | Exact HTTPS URL without query string or fragment |
 | Resource (`resource`) | `SAP_RESOURCE` | Exact OAuth resource value issued by SAP |
 | Client ID (`client_id`) | `SAP_CLIENT_ID` | Technical user client ID |
-| Client secret (`client_secret`) | `SAP_CLIENT_SECRET` | Shown once at creation; rotate before 6-month expiry |
+| Client secret (`client_secret`) | `SAP_CLIENT_SECRET` | Shown at creation; rotate before the displayed expiry |
 
-### 4. Optional: verify the credentials with `curl`
+### 4. Verify the credentials
 
-Exchange the credentials for a temporary Bearer token (never save the output to a file in the repository):
+Complete the desktop setup below and run `npm run check:sap`. The check uses your OS keyring, requests a token and calls `getEnvironments`. It prints the HTTP status and environment count without displaying the token. A `403` response may indicate insufficient permissions.
 
-```sh
-curl -sS "$SAP_TOKEN_URL" -X POST \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -H "Accept: application/json" \
-  --data-urlencode "client_id=$SAP_CLIENT_ID" \
-  --data-urlencode "client_secret=$SAP_CLIENT_SECRET" \
-  --data-urlencode "grant_type=client_credentials" \
-  --data-urlencode "resource=$SAP_RESOURCE"
-```
-
-You should receive JSON with `access_token`, `token_type: "Bearer"`, and `expires_in`. You can test a single read-only call using the `x-approuter-authorization` header:
-
-```sh
-curl -sS "https://portalapi.commerce.ondemand.com/v2/subscriptions/$SAP_SUBSCRIPTION_CODE/environments" \
-  -H "x-approuter-authorization: Bearer <ACCESS_TOKEN>"
-```
-
-A successful `HTTP 200` response confirms the technical user has access. If you get `403`, check the technical user's role and environment assignments in the Cloud Portal.
+For headless mode, inject the credentials through your secret manager before running the check. Avoid placing credentials or bearer tokens in shell commands, screenshots, logs or chat.
 
 ### 5. Rotation and cleanup
 
-- Rotate the technical user secret in **User Management → Technical Users** before the 6-month expiry.
+- Rotate the technical user secret in **User Management → Technical Users** before the expiry shown in the portal.
 - In desktop mode, run `npm run keyring` (or `npm run keyring -- --profile <name>`) to update the stored pair.
 - In Docker mode, update the secret in your secret manager or launch environment and restart the MCP client.
 - If a credential is ever exposed, delete or rotate it immediately in the Cloud Portal.
@@ -71,8 +54,8 @@ A successful `HTTP 200` response confirms the technical user has access. If you 
 Install **Node.js 22.14 or newer**, npm, Git and Codex. Open a terminal in the desktop session that runs Codex. On Linux, check the requirements below first.
 
 ```sh
-git clone https://gitlab.com/forgetfulproject-mcp/ForgetfulProject-SAPComerceCloudPortalMCP.git
-cd ForgetfulProject-SAPComerceCloudPortalMCP
+git clone https://github.com/iv23/sap-commerce-cloud-portal-mcp.git
+cd sap-commerce-cloud-portal-mcp
 npm ci --ignore-scripts
 npm run setup
 ```
@@ -140,7 +123,7 @@ Works with any stdio MCP client (Codex, Claude Desktop, VS Code, Cursor, Windsur
 }
 ```
 
-A template for submitting to the official `docker/mcp-registry` is included at [docker-mcp/server.yaml](docker-mcp/server.yaml). Publishing there requires making the GitHub repository public and filling in `source.commit` with the target commit SHA.
+The [Docker MCP catalog definition](docker-mcp/catalog-server.yaml) describes the independently published catalog. Docker archived its former submission repository. See the catalog import steps below.
 
 ## Platform requirements
 
@@ -191,10 +174,27 @@ npm run check:sap -- --profile ci
 
 This profile passes through the two variable names and exposes 27 operational reads. Protected property reads require a native keyring. Environment credentials may be accessible to other processes under the same account. Keep them out of command lines, source control and chat. The desktop profile ignores inherited SAP credentials and write settings.
 
+## Import the Docker MCP catalog
+
+The public catalog is available from GitHub Container Registry. In Docker Desktop, choose **MCP Toolkit → Catalog → Import catalog** and enter the following reference.
+
+```text
+ghcr.io/iv23/sap-commerce-cloud-catalog:latest
+```
+
+With the Docker MCP CLI, pull the catalog using:
+
+```sh
+docker mcp catalog pull ghcr.io/iv23/sap-commerce-cloud-catalog:latest
+```
+
+The catalog pins the server image by digest. Configure the subscription code, OAuth token endpoint and resource in the toolkit, and provide the technical user's client ID and client secret through its secret store. The catalog import and image publication have been verified. A live SAP call through Docker MCP remains unverified on the development host because its container runtime rejects the gateway's `no-new-privileges` option.
+
 ## Safety and administration
 
 - Read [SECURITY.md](SECURITY.md) before using real credentials. Prefer an isolated server account when the agent has shell access.
 - [Protected service properties](docs/properties.md) use an exact key allowlist and value validation. SAP configuration blocks and initial passwords are never returned.
+- [Publishing a release](docs/publishing.md) covers the Docker catalog and Official MCP Registry.
 - [Operator-managed deployment](docs/operator.md) covers the separate general-purpose launcher, additional read controls and single-use human signatures for optional changes. The setup wizard never enables this mode.
 - [SAP's Management API](https://help.sap.com/docs/SAP_COMMERCE_CLOUD_PUBLIC_CLOUD/452dcbb0e00f47e88a69cdaeb87a925d/66abfe678b55457fab235ce8039dda71.html?locale=en-US) is the source for the bundled v2.0.12 request catalog. The separate storefront SCIM extension is outside this project.
 
@@ -207,5 +207,14 @@ This profile passes through the two variable names and exposes 27 operational re
 | Keyring unavailable | Unlock the OS store, check the desktop account and reinstall dependencies with optional packages. On Linux verify the D-Bus session and `secret-tool`. |
 | Token request rejected | Confirm the SAP issuer, OAuth resource and client credentials. Run `npm run keyring` to correct a stored pair. |
 | SAP returns HTTP 403 | Check technical-user permissions for that subscription and operation. |
+
+To check a locally built image over MCP stdio without SAP credentials, run:
+
+```sh
+docker build -t sap-commerce-cloud-portal-mcp:local .
+npm run check:docker
+```
+
+The check verifies the read-only tool list, filtered property schema, rejected mutation tools and safe missing-credentials response. Docker MCP Gateway adds its own container security options. Some Snap Docker installations can fail to start containers with `no-new-privileges` under AppArmor. See [upstream discussion of this runtime issue](https://github.com/NousResearch/hermes-agent/issues/9730). If this occurs, check the host runtime and Docker packaging before attempting a live gateway call.
 
 Run `npm test` for offline tests with synthetic credentials. Run `npm run check:sap` on each target machine to verify the actual native store and SAP access. Linux desktop access was tested against a live account. macOS and Windows adapters were tested with simulated stores on Linux. Native validation on those systems remains outstanding.

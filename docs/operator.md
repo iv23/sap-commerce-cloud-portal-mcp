@@ -59,6 +59,17 @@ Use exact, comma-separated SAP operation IDs and environment codes. Wildcards ar
 | Existing deployment | Decisions, traffic changes and cancellations resolve the deployment via an internal `getDeployment` before review and again before execution. SAP read permission is required, even if this read tool is hidden. A mismatch blocks execution. |
 | Subscription | Builds, certificates, static file sets and role assignments require `SAP_ALLOW_SUBSCRIPTION_CHANGES=true` as well as their individual operation IDs. These can affect other environments. Role creation and updates also require a nonempty list of allowed environments in the request. Role deletion is subscription-wide. |
 
+### Build and deploy workflow
+
+Enable only `createBuild` and `createDeployment` in `SAP_CHANGE_OPERATIONS`, set `SAP_ALLOW_SUBSCRIPTION_CHANGES=true`, and list the permitted deployment environment codes in `SAP_CHANGE_ENVIRONMENTS`. Configure the reviewer key and directory as described above. The general-purpose launcher uses technical-user credentials from its protected environment. The default desktop and Docker launchers remain read-only.
+
+1. Call `propose_createBuild` with `{"body":{"name":"release-build","branch":"main"}}`. A build is subscription-wide. Review and sign the proposal with `scripts/approver.js`, then pass the signature to `execute_change`.
+2. Use the build code from SAP's response. Call `wait_for_build` with `{"buildCode":"BUILD_CODE"}`. It checks `getBuildProgress` every 10 seconds for up to 120 seconds by default. Optional `intervalSeconds` accepts 5–60 and `timeoutSeconds` accepts 5–300. On timeout, inspect the returned status or call again. Polling does not deploy.
+3. Only after the build reports `SUCCESS`, call `propose_createDeployment` with the build code, target environment, database update mode and strategy. Review and sign this separate proposal, then execute it with its own signature.
+4. Monitor deployment with `getDeploymentProgress`. If a write times out or errors, inspect SAP state before proposing a retry.
+
+A build proposal and a deployment proposal are independent. Deployment is never automatic, and the operator must check build readiness when reviewing a deployment. SAP permissions still apply.
+
 ### Review one change
 
 1. The agent calls a proposal tool, for example `propose_createDeployment` with these arguments.

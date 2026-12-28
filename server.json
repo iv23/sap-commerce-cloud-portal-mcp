@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.iv23/sap-commerce-cloud-portal-mcp",
+  "title": "SAP Commerce Cloud Portal",
+  "description": "Read-only access to SAP Commerce Cloud Portal operational APIs",
+  "repository": {
+    "url": "https://github.com/iv23/sap-commerce-cloud-portal-mcp",
+    "source": "github"
+  },
+  "version": "1.0.1",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/iv23/sap-commerce-cloud-portal:1.0.1",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "SAP_SUBSCRIPTION_CODE", "description": "SAP subscription code", "isRequired": true },
+        { "name": "SAP_TOKEN_URL", "description": "SAP technical-user HTTPS token endpoint", "isRequired": true },
+        { "name": "SAP_RESOURCE", "description": "SAP OAuth resource", "isRequired": true },
+        { "name": "SAP_CLIENT_ID", "description": "SAP technical-user client ID", "isRequired": true, "isSecret": true },
+        { "name": "SAP_CLIENT_SECRET", "description": "SAP technical-user client secret", "isRequired": true, "isSecret": true }
+      ]
+    }
+  ]
+}

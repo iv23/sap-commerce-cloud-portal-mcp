@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import operationalReads from './operational-reads.json' with { type: 'json' };
@@ -108,6 +109,48 @@ export function createTools(config, { fetchFn, audit = event => console.error(JS
           return changes.propose(name, args, signal);
         });
     }
+  }
+  if (config.changes.has('createBuild') && registry.has('getBuildProgress')) {
+    register('wait_for_build', 'Poll a build until it completes or the time limit expires. This never starts or deploys a build.',
+      object({
+        buildCode: { type: 'string', pattern: codePattern },
+        intervalSeconds: { type: 'integer', minimum: 5, maximum: 60 },
+        timeoutSeconds: { type: 'integer', minimum: 5, maximum: 300 },
+      }, ['buildCode']), true, async (args, signal) => {
+        const deadline = Date.now() + (args.timeoutSeconds ?? 120) * 1000;
+        const timeout = AbortSignal.timeout(args.timeoutSeconds * 1000 || 120000);
+        const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+        const interrupted = new Promise((_, reject) => {
+          combined.addEventListener('abort', () => reject(combined.reason), { once: true });
+        });
+        let checks = 0, progress;
+        try {
+          do {
+            combined.throwIfAborted();
+            // Race the entire request, including shared OAuth refresh, against the deadline.
+            progress = await Promise.race([
+              portal.send(prepare(config, 'getBuildProgress', { buildCode: args.buildCode }), { signal: combined }),
+              interrupted,
+            ]);
+            checks++;
+            if (progress.data?.buildCode !== args.buildCode ||
+                progress.data?.subscriptionCode !== config.subscription) {
+              throw new PortalError('SAP returned build progress for an unexpected build or subscription.');
+            }
+            const status = progress.data?.buildStatus;
+            if (['SUCCESS', 'FAIL', 'DELETED'].includes(status)) {
+              return { state: 'terminal', checks, progress: progress.data };
+            }
+            const remaining = deadline - Date.now();
+            if (remaining <= 0) break;
+            await delay(Math.min((args.intervalSeconds ?? 10) * 1000, remaining), undefined, { signal: combined });
+          } while (Date.now() < deadline);
+        } catch (error) {
+          if (signal?.aborted) throw new PortalError('Build polling cancelled.');
+          if (!timeout.aborted) throw error;
+        }
+        return { state: 'timed_out', checks, progress: progress?.data ?? null };
+      });
   }
   if (config.changes.size) {
     register('execute_change',

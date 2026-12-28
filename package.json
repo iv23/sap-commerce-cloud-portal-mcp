@@ -7,7 +7,7 @@
     "smol-toml": "1.9.1"
   },
   "name": "sap-commerce-cloud-portal-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "engines": {
     "node": ">=22.14.0"
@@ -19,13 +19,14 @@
     "keyring": "node scripts/keyring-setup.js",
     "check:sap": "node scripts/check-read-only.js",
     "check:properties": "node scripts/check-properties.js",
-    "setup": "node scripts/setup.js"
+    "setup": "node scripts/setup.js",
+    "check:docker": "node scripts/check-docker.js"
   },
   "private": true,
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://gitlab.com/forgetfulproject-mcp/ForgetfulProject-SAPComerceCloudPortalMCP.git"
+    "url": "git+https://github.com/iv23/sap-commerce-cloud-portal-mcp.git"
   },
   "description": "Read-only SAP Commerce Cloud Portal MCP with native desktop credential storage and optional signed changes"
 }
